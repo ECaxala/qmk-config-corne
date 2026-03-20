@@ -117,7 +117,7 @@ const uint16_t PROGMEM combo_6[] = {AL_V, AL_B, COMBO_END};
 const uint16_t PROGMEM combo_7[] = {AL_N, AL_M, COMBO_END};
 const uint16_t PROGMEM combo_8[] = {KC_C, AL_V, COMBO_END};
 const uint16_t PROGMEM combo_9[] = {AL_M, KC_COMM, COMBO_END};
-combo_t key_combos[COMBO_COUNT] = {
+combo_t key_combos[] = {
     COMBO(combo_1, KC_ESC),
     COMBO(combo_2, KC_LCBR),
     COMBO(combo_3, KC_RCBR),
@@ -235,7 +235,7 @@ void render_mod_status_gui_alt(uint8_t modifiers) {
         oled_write_P(gui_off_2, false);
     }
 
-    if (modifiers & MOD_MASK_GUI & MOD_MASK_ALT) {
+    if ((modifiers & MOD_MASK_GUI) && (modifiers & MOD_MASK_ALT)) {
         oled_write_P(on_on_2, false);
     } else if(modifiers & MOD_MASK_GUI) {
         oled_write_P(on_off_2, false);
@@ -301,7 +301,7 @@ void render_mod_status_ctrl_shift(uint8_t modifiers) {
         oled_write_P(ctrl_off_2, false);
     }
 
-    if (modifiers & MOD_MASK_CTRL & MOD_MASK_SHIFT) {
+    if ((modifiers & MOD_MASK_CTRL) && (modifiers & MOD_MASK_SHIFT)) {
         oled_write_P(on_on_2, false);
     } else if(modifiers & MOD_MASK_CTRL) {
         oled_write_P(on_off_2, false);
@@ -371,6 +371,6 @@ bool oled_task_user(void) {
 void keyboard_post_init_user(void) {
 #if defined(RGBLIGHT_ENABLE) || defined(RGB_MATRIX_ENABLE)
     rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
-    rgb_matrix_sethsv_noeeprom(HSV_OFF);
+    rgb_matrix_sethsv_noeeprom(0, 0, 230);
 #endif
 }

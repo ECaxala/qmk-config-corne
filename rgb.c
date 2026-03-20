@@ -8,8 +8,9 @@ void rgb_matrix_sethsv_at(uint8_t led, uint8_t h, uint8_t s, uint8_t v) {
 }
 
 void set_board_colors_side(uint8_t offset, uint8_t hue, uint8_t hue_backglow) {
-  int brightness = 110;
-  int brightness_back = 230;
+  uint8_t val = rgb_matrix_get_val();
+  uint8_t brightness = val / 2;       // per-key: ~50% of user brightness
+  uint8_t brightness_back = val;      // backglow: full user brightness
 
   // Keys
   int saturation = 255;
@@ -47,7 +48,10 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
             set_board_colors(110, 6);
             break;
         case _META:
-            rgb_matrix_sethsv(0, 0, 10);
+            // Set all LEDs to dim white without touching rgb_matrix_config
+            for (uint8_t i = 0; i < RGB_MATRIX_LED_COUNT; i++) {
+                rgb_matrix_set_color(i, 10, 10, 10);
+            }
             break;
     };
     return false;
