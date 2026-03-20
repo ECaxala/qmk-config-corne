@@ -319,12 +319,16 @@ void render_mod_status_ctrl_shift(uint8_t modifiers) {
 }
 
 void render_logo(void) {
-    static const char PROGMEM corne_logo[] = {
+    static const char PROGMEM claude_logo[] = {
         0x80, 0x81, 0x82, 0x83, 0x84,
         0xa0, 0xa1, 0xa2, 0xa3, 0xa4,
         0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0};
-    oled_write_P(corne_logo, false);
-    oled_write_P(PSTR("corne"), false);
+    oled_write_P(claude_logo, false);
+    if (is_keyboard_master()) {
+        oled_write_P(PSTR(">>dev"), false);
+    } else {
+        oled_write_P(PSTR("andro"), false);
+    }
 }
 
 void render_layer_state(void) {
