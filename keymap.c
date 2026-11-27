@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include QMK_KEYBOARD_H
 #include <stdio.h>
+#include "transactions.h"
 #include "keycodes.h"
 
 enum custom_keycodes {
@@ -64,7 +65,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+--------|
        KC_HYPR,    AL_A,    AL_S,    AL_D,    AL_F,   AL_G,                        AL_H,    AL_J,    AL_K,    AL_L,   AL_QT,  KC_HYPR,
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+--------|
-       XXXXXXX,    KC_Z,    KC_X,    KC_C,    AL_V,   AL_B,                        AL_N,    AL_M, KC_COMM,  KC_DOT, KC_QUES,  XXXXXXX,
+       KC_F13,     KC_Z,    KC_X,    KC_C,    AL_V,   AL_B,                       AL_N,    AL_M, KC_COMM,  KC_DOT, KC_QUES,   KC_F13,
   //|--------+--------+--------+--------+--------+--------+--------|  |--------+--------+--------+--------+--------+--------+--------|
                                             AL_ESC, AL_TAB,  AL_ENT,     AL_SPC, AL_BPC,  AL_DEL
                                       //`--------------------------'  `--------------------------'
@@ -129,8 +130,15 @@ combo_t key_combos[] = {
     COMBO(combo_9, KC_GT),
 };
 
+// true while F13 (speech to text) is held, shown as mic icon on the OLED
+static bool mic_active = false;
+
 bool process_record_user(uint16_t keycode, keyrecord_t* record) {
   switch (keycode) {
+    case KC_F13: {
+      mic_active = record->event.pressed;
+      return true;
+    }
     case TMUX_P: {
       if (record->event.pressed) {
         SEND_STRING(SS_LCTL("a"));
@@ -318,6 +326,21 @@ void render_mod_status_ctrl_shift(uint8_t modifiers) {
     }
 }
 
+void render_mic_status(bool active) {
+    static const char PROGMEM mic_off_1[] = {0xe0, 0xe1, 0xe2, 0x20, 0x20, 0};
+    static const char PROGMEM mic_off_2[] = {0xe3, 0xe4, 0xe5, 0x20, 0x20, 0};
+    static const char PROGMEM mic_on_1[] = {0xe6, 0xe7, 0xe8, 0x20, 0x20, 0};
+    static const char PROGMEM mic_on_2[] = {0xe9, 0xea, 0xeb, 0x20, 0x20, 0};
+
+    if(active) {
+        oled_write_P(mic_on_1, false);
+        oled_write_P(mic_on_2, false);
+    } else {
+        oled_write_P(mic_off_1, false);
+        oled_write_P(mic_off_2, false);
+    }
+}
+
 void render_logo(void) {
     static const char PROGMEM claude_logo[] = {
         0x80, 0x81, 0x82, 0x83, 0x84,
@@ -367,12 +390,30 @@ bool oled_task_user(void) {
     render_space();
     render_mod_status_gui_alt(get_mods()|get_oneshot_mods());
     render_mod_status_ctrl_shift(get_mods()|get_oneshot_mods());
+    render_mic_status(mic_active);
     return false;
+}
+
+// F13 is on the master half, so the slave needs the mic state sent over
+void user_sync_mic_slave_handler(uint8_t in_buflen, const void* in_data, uint8_t out_buflen, void* out_data) {
+    mic_active = *(const bool*)in_data;
+}
+
+void housekeeping_task_user(void) {
+    static bool last_synced = false;
+    if (is_keyboard_master() && mic_active != last_synced) {
+        if (transaction_rpc_send(USER_SYNC_MIC, sizeof(mic_active), &mic_active)) {
+            last_synced = mic_active;
+        }
+    }
 }
 
 #endif
 
 void keyboard_post_init_user(void) {
+#ifdef OLED_ENABLE
+    transaction_register_rpc(USER_SYNC_MIC, user_sync_mic_slave_handler);
+#endif
 #if defined(RGBLIGHT_ENABLE) || defined(RGB_MATRIX_ENABLE)
     rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
     rgb_matrix_sethsv_noeeprom(0, 0, 230);
